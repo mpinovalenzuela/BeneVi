@@ -55,10 +55,24 @@ export interface CreatePanoramaDto {
 }
 
 export interface FilterPanoramasQuery {
-  fecha?: string;
-  categoriaId?: string;
+  fecha?: string;           // ISO date YYYY-MM-DD
+  categoriaId?: string;     // ID único o múltiple separado por comas
+  texto?: string;           // Búsqueda en título/descripción (ILIKE)
+  gratis?: boolean | string;// Filtro de panoramas gratuitos
   region?: string;
   comuna?: string;
-  esGratis?: boolean;
-  busqueda?: string;
+  cursor?: string;          // Cursor Base64 de la página anterior
+  limit?: number;           // Cantidad de registros por página (default: 10)
 }
+
+export interface CursorMeta {
+  nextCursor: string | null;
+  hasMore: boolean;
+  count: number;
+}
+
+export interface CursorPaginatedResponse<T> {
+  data: T[];
+  meta: CursorMeta;
+}
+

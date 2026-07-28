@@ -34,6 +34,7 @@ BeneVi/
 - 📝 [ADR 0003: Backend Modular NestJS en Capas](docs/adr/0003-backend-nestjs-arquitectura-capas.md)
 - 📝 [ADR 0004: Autenticación Stateless JWT y RBAC](docs/adr/0004-autenticacion-jwt-rbac.md)
 - 📝 [ADR 0005: Regionalización de Chile en Prisma Schema](docs/adr/0005-modelo-datos-regionalizacion-chile.md)
+- 📝 [ADR 0006: Módulo 2 — Consulta & Listado de Panoramas](docs/adr/0006-modulo-2-consulta-listado-panoramas.md)
 
 ---
 
@@ -41,24 +42,38 @@ BeneVi/
 
 ### Requisitos Previos
 - Node.js >= 18.0.0
-- npm o pnpm
+- **pnpm** >= 8.0.0 ← requerido (el monorepo usa `workspace:*` protocol)
+
+> ⚠️ **Importante:** Este monorepo usa **pnpm workspaces**. No ejecutes `npm install`, usa `pnpm install`.
+
+### Instalar pnpm (si no lo tienes)
+```bash
+npm install -g pnpm
+```
 
 ### Pasos
 
-1. **Instalar dependencias:**
+1. **Instalar dependencias del monorepo:**
    ```bash
-   npm install
+   pnpm install
    ```
 
-2. **Iniciar base de datos e invocar migraciones de Prisma:**
+2. **Generar el cliente Prisma:**
    ```bash
    cd apps/backend
-   npm run prisma:generate
+   pnpm run prisma:generate
    ```
 
-3. **Iniciar todo el entorno en modo desarrollo:**
+3. **Cargar datos de prueba (seed):**
    ```bash
-   npm run dev
+   pnpm --filter backend run prisma:seed
+   ```
+
+
+4. **Iniciar todo el entorno en modo desarrollo:**
+   ```bash
+   cd ../..
+   pnpm run dev
    ```
 
 - API Backend: `http://localhost:4000/api/v1`

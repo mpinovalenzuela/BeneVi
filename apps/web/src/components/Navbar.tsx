@@ -35,9 +35,10 @@ export const Navbar: React.FC = () => {
 
           {/* Navigation Items */}
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-            <Link to="/" className="flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors">
-              <Calendar className="w-4 h-4 text-indigo-400" /> Panoramas del Día
+            <Link to="/panoramas" className="flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors">
+              <Calendar className="w-4 h-4 text-indigo-400" /> Explorar Panoramas
             </Link>
+
             {isAuthenticated && (
               <Link to="/favoritos" className="flex items-center gap-1.5 text-slate-300 hover:text-rose-400 transition-colors">
                 <Heart className="w-4 h-4 text-rose-500" /> Mis Favoritos
