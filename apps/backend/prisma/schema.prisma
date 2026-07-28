@@ -1,0 +1,165 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Rol {
+  USUARIO
+  ADMINISTRADOR
+}
+
+enum EstadoPanorama {
+  ACTIVO
+  INACTIVO
+  CANCELADO
+}
+
+model Usuario {
+  id            String     @id @default(uuid())
+  nombre        String
+  email         String     @unique
+  passwordHash  String     @map("password_hash")
+  rol           Rol        @default(USUARIO)
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  favoritos     Favorito[]
+
+  @@map("usuarios")
+}
+
+model Categoria {
+  id          String     @id @default(uuid())
+  nombre      String     @unique
+  slug        String     @unique
+  icono       String?    // Nombre del ícono o SVG key
+  color       String?    // Código HEX de color para badge/UI
+  panoramas   Panorama[]
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  @@map("categorias")
+}
+
+model Panorama {
+  id           String         @id @default(uuid())
+  titulo       String
+  descripcion  String         @db.Text
+  categoriaId  String         @map("categoria_id")
+  categoria    Categoria      @relation(fields: [categoriaId], references: [id])
+  
+  fechaInicio  DateTime       @map("fecha_inicio")
+  fechaFin     DateTime?      @map("fecha_fin")
+  horario      String         // Ejemplo: "10:00 - 18:00 hrs"
+  
+  // Regionalización Chile
+  region       String         // Ejemplo: "Región Metropolitana de Santiago", "Valparaíso", etc.
+  ciudad       String         // Ejemplo: "Santiago", "Viña del Mar", etc.
+  comuna       String         // Ejemplo: "Providencia", "Santiago", "Las Condes", etc.
+  barrio       String?        // Ejemplo: "Barrio Italia", "Lastarria", "Bellavista"
+  direccion    String         // Dirección específica (ej: "Av. Italia 1234")
+  latitud      Float?
+  longitud     Float?
+
+  costo        Float          @default(0)
+  esGratis     Boolean        @default(true) @map("es_gratis")
+  imagenUrl    String?        @map("imagen_url")
+  organizador  String?
+  estado       EstadoPanorama @default(ACTIVO)
+
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  favoritos    Favorito[]
+
+  @@index([fechaInicio, fechaFin])
+  @@index([categoriaId])
+  @@index([region, comuna])
+  @@index([estado])
+  @@map("panoramas")
+}
+
+model Favorito {
+  id          String   @id @default(uuid())
+  usuarioId   String   @map("usuario_id")
+  panoramaId  String   @map("panorama_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  panorama    Panorama @relation(fields: [panoramaId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, panoramaId])
+  @@map("favoritos")
+}
+
+// MODELOS FASE 2: SCRAPING
+enum MotorScraping {
+  CHEERIO
+  PLAYWRIGHT
+}
+
+enum EstadoRevision {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+}
+
+model FuenteScraping {
+  id                 String       @id @default(uuid())
+  nombre             String
+  urlBase            String       @map("url_base")
+  tipoSitio          String       @map("tipo_sitio")
+  motor              MotorScraping @default(CHEERIO)
+  selectores         Json         // JSON con selectores CSS/XPath
+  frecuencia         String       @default("diaria")
+  categoriaDefaultId String?      @map("categoria_default_id")
+  activo             Boolean      @default(true)
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  ejecuciones        EjecucionScraping[]
+  borradores         PanoramaBorrador[]
+
+  @@map("fuentes_scraping")
+}
+
+model EjecucionScraping {
+  id                String         @id @default(uuid())
+  fuenteId          String         @map("fuente_id")
+  fuente            FuenteScraping @relation(fields: [fuenteId], references: [id], onDelete: Cascade)
+  fechaEjecucion    DateTime       @default(now()) @map("fecha_ejecucion")
+  estado            String         // EXITOSO, ERROR, PARCIAL
+  itemsEncontrados  Int            @default(0) @map("items_encontrados")
+  itemsNuevos       Int            @default(0) @map("items_nuevos")
+  itemsError        Int            @default(0) @map("items_error")
+  log               String?        @db.Text
+
+  @@map("ejecuciones_scraping")
+}
+
+model PanoramaBorrador {
+  id             String         @id @default(uuid())
+  fuenteId       String         @map("fuente_id")
+  fuente         FuenteScraping @relation(fields: [fuenteId], references: [id], onDelete: Cascade)
+  titulo         String
+  descripcion    String?        @db.Text
+  fecha          DateTime?
+  horario        String?
+  region         String?
+  ciudad         String?
+  comuna         String?
+  barrio         String?
+  direccion      String?
+  costo          String?
+  imagenUrl      String?        @map("imagen_url")
+  urlOrigen      String         @map("url_origen")
+  hashUnico      String         @unique @map("hash_unico") // Deduplicación
+  estadoRevision EstadoRevision @default(PENDIENTE) @map("estado_revision")
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  @@map("panoramas_borrador")
+}
